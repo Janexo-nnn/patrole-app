@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="pl" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#dc2626" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Patrole" />
+  <title>Patrole i Zabezpieczenia</title>
+  <link id="favicon-link" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23dc2626'/%3E%3Cpath fill='%23ffffff' d='M32 8l6 10-6 8-6-8zm0 48l-6-10 6-8 6 8zM8 32l10-6 8 6-8 6zm48 0l-10 6-8-6 8-6zM15 15l13 3 4 10-10 4-3-13zm34 0l-3 13-10 4-4-10 13-3zM15 49l3-13 10-4 4 10-13 3zm34 0l-13-3-4-10 10-4 3 13z'/%3E%3C/svg%3E" />
+  <link id="apple-touch-icon-link" rel="apple-touch-icon" sizes="180x180" href="" />
+  <link id="manifest-link" rel="manifest" href="" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="module" defer src="./js/app.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <button id="btn-logo-home" type="button" class="brand-btn" aria-label="Ekran główny">
+        <span class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="34" height="34" role="img">
+            <rect width="64" height="64" rx="14" fill="#dc2626" />
+            <path fill="#ffffff" d="M32 7l6.5 11L32 26.5 25.5 18 32 7zm0 50l-6.5-11L32 37.5 38.5 46 32 57zM7 32l11-6.5L26.5 32 18 38.5 7 32zm50 0l-11 6.5L37.5 32 46 25.5 57 32zM14.5 14.5l12.8 2.6 4.7 10.2-10.2-4.7-2.6-12.8zm35 0l-2.6 12.8-10.2 4.7 4.7-10.2 12.8-2.6zm-35 35l2.6-12.8 10.2-4.7-4.7 10.2-12.8 2.6zm35 0l-12.8-2.6-4.7-10.2 10.2 4.7 2.6 12.8z" />
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>Patrole</strong>
+          <small>Zabezpieczenia</small>
+        </span>
+      </button>
+      <button id="btn-theme-toggle" type="button" class="btn btn-ghost">Motyw</button>
+    </header>
+
+    <main class="app-main">
+      <!-- Ekran główny -->
+      <section id="view-home" class="view active">
+        <h1 class="page-title">Menu główne</h1>
+        <div class="menu-grid">
+          <button id="tile-create-patrols" type="button" class="menu-tile menu-tile-primary">
+            <span class="tile-title">Utwórz składy na zabezpieczenie</span>
+            <span class="tile-sub">Podziel zaznaczonych członków na patrole</span>
+          </button>
+          <button id="tile-members" type="button" class="menu-tile">
+            <span class="tile-title">Dodaj członków</span>
+            <span id="home-members-count" class="tile-sub">0 osób w bazie</span>
+          </button>
+          <button id="tile-saved-events" type="button" class="menu-tile">
+            <span class="tile-title">Zapisane zabezpieczenia</span>
+            <span id="home-events-count" class="tile-sub">0 zapisanych</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Baza członków -->
+      <section id="view-members" class="view">
+        <div class="toolbar">
+          <button type="button" class="btn btn-ghost" data-back-home>← Menu</button>
+          <button id="btn-open-add-member" type="button" class="btn btn-primary">+ Dodaj nową osobę</button>
+        </div>
+
+        <div class="save-bar">
+          <span id="unsaved-status" class="status-pill">Wszystkie zmiany zapisane</span>
+          <div class="save-bar-actions">
+            <button id="btn-save-db" type="button" class="btn btn-success">Zapisz zmiany w bazie</button>
+            <button id="btn-reset-default" type="button" class="btn btn-ghost">Reset domyślny</button>
+          </div>
+        </div>
+
+        <div class="members-meta">
+          <label class="checkbox-inline">
+            <input id="checkbox-select-all" type="checkbox" />
+            <span>Zaznacz wszystkich</span>
+          </label>
+          <span id="members-selected-summary" class="muted">Zaznaczono 0 z 0 osób</span>
+        </div>
+
+        <div class="io-row">
+          <button id="btn-export-json" type="button" class="btn btn-secondary">Eksportuj JSON</button>
+          <label class="btn btn-secondary file-label">
+            Importuj JSON
+            <input id="input-import-json" type="file" accept=".json,application/json" hidden />
+          </label>
+        </div>
+
+        <div id="members-list" class="members-list"></div>
+      </section>
+
+      <!-- Wybór liczby patroli -->
+      <section id="view-patrol-count" class="view">
+        <div class="toolbar">
+          <button type="button" class="btn btn-ghost" data-back-home>← Menu</button>
+          <span id="patrol-count-selected-info" class="muted">0 zaznaczonych</span>
+        </div>
+
+        <h2 class="section-title">Konfiguracja zabezpieczenia</h2>
+        <div class="card form-grid">
+          <label class="field">
+            <span>Nazwa zabezpieczenia</span>
+            <input id="input-event-name" type="text" placeholder="np. Mecz / Wydarzenie plenerowe" />
+          </label>
+          <label class="field">
+            <span>Data</span>
+            <input id="input-event-date" type="date" />
+          </label>
+        </div>
+
+        <h2 class="section-title">Szybki wybór liczby patroli</h2>
+        <div class="quick-grid">
+          <button type="button" class="btn btn-quick" data-quick-count="1">1</button>
+          <button type="button" class="btn btn-quick" data-quick-count="2">2</button>
+          <button type="button" class="btn btn-quick" data-quick-count="3">3</button>
+          <button type="button" class="btn btn-quick" data-quick-count="4">4</button>
+          <button type="button" class="btn btn-quick" data-quick-count="5">5</button>
+        </div>
+
+        <form id="form-custom-count" class="card custom-count-form">
+          <label class="field">
+            <span>Lub wpisz własną liczbę patroli (np. 8, 12, 100)</span>
+            <input id="input-custom-count" type="number" min="1" max="500" step="1" placeholder="np. 8" />
+          </label>
+          <button type="submit" class="btn btn-primary">Utwórz patrole</button>
+        </form>
+      </section>
+
+      <!-- Widok patroli poziomo -->
+      <section id="view-patrols" class="view">
+        <div class="toolbar">
+          <button type="button" class="btn btn-ghost" data-back-home>← Menu</button>
+          <div class="toolbar-right">
+            <button id="btn-regenerate-patrols" type="button" class="btn btn-secondary">Losuj ponownie</button>
+            <button id="btn-save-event" type="button" class="btn btn-success">Zapisz zabezpieczenie</button>
+          </div>
+        </div>
+
+        <div class="card event-inline-bar">
+          <input id="active-event-name" type="text" placeholder="Nazwa zabezpieczenia" />
+          <input id="active-event-date" type="date" />
+        </div>
+
+        <div id="duplicate-banner" class="alert-danger hidden"></div>
+        <div id="patrols-board" class="patrols-board"></div>
+      </section>
+
+      <!-- Zapisane zabezpieczenia -->
+      <section id="view-saved" class="view">
+        <div class="toolbar">
+          <button type="button" class="btn btn-ghost" data-back-home>← Menu</button>
+          <span class="muted">Sortowanie: od najnowszych</span>
+        </div>
+        <div id="saved-events-list" class="events-list"></div>
+      </section>
+    </main>
+
+    <footer class="app-footer">• Jan Nowina Konopka •</footer>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- Modal dodawania / edycji członka -->
+  <div id="modal-member" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h3 id="modal-member-title">Edytuj członka</h3>
+      <form id="form-member" class="form-grid">
+        <label class="field">
+          <span>Imię</span>
+          <input id="member-first-name" type="text" required />
+        </label>
+        <label class="field">
+          <span>Nazwisko</span>
+          <input id="member-last-name" type="text" required />
+        </label>
+        <div class="field">
+          <span>Funkcje i uprawnienia</span>
+          <div id="member-roles-box" class="roles-grid"></div>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-delete-member" type="button" class="btn btn-danger">Usuń</button>
+          <button type="button" class="btn btn-ghost" data-close-modal="modal-member">Anuluj</button>
+          <button type="submit" class="btn btn-primary">Zapisz</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal ręcznej edycji patrolu -->
+  <div id="modal-edit-patrol" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h3 id="modal-edit-patrol-title">Edytuj skład patrolu</h3>
+      <div id="edit-patrol-members" class="stack-list"></div>
+      <h4 class="sub-heading">Dodaj z bazy</h4>
+      <div id="edit-patrol-add-list" class="stack-list"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-primary" data-close-modal="modal-edit-patrol">Gotowe</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal edycji nazwy/daty zabezpieczenia -->
+  <div id="modal-edit-event" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h3>Edytuj zabezpieczenie</h3>
+      <form id="form-edit-event" class="form-grid">
+        <label class="field">
+          <span>Nazwa</span>
+          <input id="edit-event-name" type="text" required />
+        </label>
+        <label class="field">
+          <span>Data</span>
+          <input id="edit-event-date" type="date" required />
+        </label>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" data-close-modal="modal-edit-event">Anuluj</button>
+          <button type="submit" class="btn btn-primary">Zapisz</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal niezapisanych zmian w bazie -->
+  <div id="modal-unsaved-members" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h3>Niezapisane zmiany w bazie</h3>
+      <p class="muted">Masz zmiany w liście członków, które nie zostały zapisane. Co chcesz zrobić?</p>
+      <div class="modal-actions modal-actions-col">
+        <button id="btn-unsaved-save-exit" type="button" class="btn btn-success">Zapisz i wyjdź</button>
+        <button id="btn-unsaved-discard-exit" type="button" class="btn btn-danger">Wyjdź bez zapisywania</button>
+        <button type="button" class="btn btn-ghost" data-close-modal="modal-unsaved-members">Anuluj</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal potwierdzenia resetu bazy -->
+  <div id="modal-confirm-reset" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h3>Przywrócić bazę domyślną?</h3>
+      <p class="muted">Spowoduje to nadpisanie obecnej listy członków 14 przykładowymi osobami.</p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" data-close-modal="modal-confirm-reset">Anuluj</button>
+        <button id="btn-confirm-reset-yes" type="button" class="btn btn-danger">Przywróć</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
