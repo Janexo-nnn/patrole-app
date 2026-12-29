@@ -230,8 +230,12 @@ function renderPatrolsBoard() {
       patrol.leaderId = leaderId;
       if (leaderId) usedLeaderIds.add(leaderId);
 
-      const rows = memberIds
-        .map((id) => {
+      const sortedMemberIds = leaderId
+  ? [leaderId, ...memberIds.filter((id) => id !== leaderId)]
+  : memberIds;
+
+const rows = sortedMemberIds
+  .map((id) => {
           const m = memberMap.get(id);
           if (!m) return '';
           const isLeader = id === leaderId;
