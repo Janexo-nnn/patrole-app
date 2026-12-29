@@ -134,8 +134,7 @@ export function parseImportedPayload(jsonText) {
 }
 
 export function setupPwaIcons() {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180"><rect width="180" height="180" rx="38" fill="#dc2626"/><path fill="#ffffff" d="M90 18l18 31-18 24-18-24 18-31zm0 144l-18-31 18-24 18 24-18 31zM18 90l31-18 24 18-24 18-31-18zm144 0l-31 18-24-18 24-18 31 18zM39 39l36 7 13 29-29-13-7-36zm102 0l-7 36-29 13 13-29 36-7zM39 141l7-36 29-13-13 29-36 7zm102 0l-36-7-13-29 29 13 7 36z"/></svg>`;
-  const svgUri = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  const iconUrl = './logo.png';
 
   const manifest = {
     name: 'Patrole i Zabezpieczenia',
@@ -144,7 +143,14 @@ export function setupPwaIcons() {
     display: 'standalone',
     background_color: '#0f172a',
     theme_color: '#dc2626',
-    icons: [{ src: svgUri, sizes: '180x180', type: 'image/svg+xml', purpose: 'any' }],
+    icons: [
+      {
+        src: iconUrl,
+        sizes: '447x447',
+        type: 'image/png',
+        purpose: 'any',
+      },
+    ],
   };
 
   const manifestLink = document.getElementById('manifest-link');
@@ -152,21 +158,14 @@ export function setupPwaIcons() {
     manifestLink.href = `data:application/manifest+json;charset=utf-8,${encodeURIComponent(JSON.stringify(manifest))}`;
   }
 
-  const appleIcon = document.getElementById('apple-touch-icon-link');
-  if (!appleIcon) return;
+  const faviconLink = document.getElementById('favicon-link');
+  if (faviconLink) {
+    faviconLink.type = 'image/png';
+    faviconLink.href = iconUrl;
+  }
 
-  try {
-    const canvas = document.createElement('canvas');
-    canvas.width = 180;
-    canvas.height = 180;
-    const ctx = canvas.getContext('2d');
-    const img = new Image();
-    img.onload = () => {
-      ctx.drawImage(img, 0, 0, 180, 180);
-      appleIcon.href = canvas.toDataURL('image/png');
-    };
-    img.src = svgUri;
-  } catch {
-    appleIcon.href = svgUri;
+  const appleIcon = document.getElementById('apple-touch-icon-link');
+  if (appleIcon) {
+    appleIcon.href = iconUrl;
   }
 }
