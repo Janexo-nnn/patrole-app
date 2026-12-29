@@ -1,5 +1,23 @@
-function shuffle(list) {
-  const arr = [...list];
+import { cloneData, escapeHtml } from './storage.js';
+
+const LEADER_ROLE_PRIORITY = ['kadet', 'medyk', 'ratownik'];
+
+function hasRole(member, roleName) {
+  const roles = Array.isArray(member?.roles) ? member.roles : [];
+  const target = String(roleName).toLowerCase();
+  return roles.some((r) => String(r).toLowerCase() === target);
+}
+
+function findByRolePriority(pool) {
+  for (const role of LEADER_ROLE_PRIORITY) {
+    const match = pool.find((m) => hasRole(m, role));
+    if (match) return match;
+  }
+  return null;
+}
+
+function shuffleArray(items) {
+  const arr = [...items];
   for (let i = arr.length - 1; i > 0; i -= 1) {
     const j = Math.floor(Math.random() * (i + 1));
     [arr[i], arr[j]] = [arr[j], arr[i]];
@@ -7,103 +25,54 @@ function shuffle(list) {
   return arr;
 }
 
-function hasRole(member, role) {
-  return Array.isArray(member.roles) && member.roles.includes(role);
+export function pickPatrolLeader(members, usedLeaderIds = new Set()) {
+  if (!Array.isArray(members) || members.length === 0) return null;
+
+  const unused = members.filter((m) => !usedLeaderIds.has(m.id));
+
+  const unusedByRole = findByRolePriority(unused);
+  if (unusedByRole) return unusedByRole.id;
+
+  if (unused.length > 0) return unused[0].id;
+
+  const anyByRole = findByRolePriority(members);
+  if (anyByRole) return anyByRole.id;
+
+  return members[0].id;
 }
 
-export function resolveLeaderId(memberIds, memberMap) {
-  const members = memberIds.map((id) => memberMap.get(id)).filter(Boolean);
-  const cadet = members.find((m) => hasRole(m, 'kadet'));
-  if (cadet) return cadet.id;
-  const medic = members.find((m) => hasRole(m, 'ratownik') || hasRole(m, 'medyk'));
-  return medic ? medic.id : null;
+export function assignPatrolLeaders(patrols) {
+  const usedLeaderIds = new Set();
+
+  return patrols.map((patrol) => {
+    const members = Array.isArray(patrol.members) ? patrol.members : [];
+    const currentLeaderValid =
+      patrol.leaderId &&
+      members.some((m) => m.id === patrol.leaderId) &&
+      !usedLeaderIds.has(patrol.leaderId);
+
+    const leaderId = currentLeaderValid
+      ? patrol.leaderId
+      : pickPatrolLeader(members, usedLeaderIds);
+
+    if (leaderId) usedLeaderIds.add(leaderId);
+
+    return {
+      ...patrol,
+      leaderId,
+    };
+  });
 }
 
-export function generatePatrols(selectedMembers, patrolCount) {
+export function buildPatrolsFromMembers(selectedMembers, patrolCount) {
   const count = Math.max(1, Math.floor(Number(patrolCount) || 1));
+  const pool = shuffleArray(cloneData(selectedMembers || []));
+
   const patrols = Array.from({ length: count }, (_, idx) => ({
-    index: idx + 1,
-    memberIds: [],
-    leaderId: null,
-    approved: false,
-  }));
+    id: `p_${Date.now()}_${idx}`, number: idx + 1, approved: false, leaderId: null, members: [], }));  pool.forEach((member, index) => { patrols[index \% count].members.push(member); });  return assignPatrolLeaders(patrols); }  export function findDuplicateMemberIds(patrols) { const counts = new Map(); for (const patrol of patrols \vert{}\vert{} []) { for (const member of patrol.members \vert{}\vert{} []) { counts.set(member.id, (counts.get(member.id) \vert{}\vert{} 0) + 1); } } return new Set( [...counts.entries()] .filter(([, count]) => count > 1) .map(([id]) => id) ); }  export function formatMemberLabel(member, leaderId, isDuplicate) { const fullName = `${member.firstName || ''} ${member.lastName \vert{}\vert{} ''}`.trim() \vert{}\vert{} 'Bez nazwy'; const isLeader = member.id === leaderId; const rolesText = Array.isArray(member.roles) && member.roles.length ? ` (${member.roles.join(', ')})`
+    : '';
 
-  const pool = shuffle(selectedMembers);
-  const usedIds = new Set();
+  const leaderPrefix = isLeader ? '★ ' : '';
+  const dupBadge = isDuplicate ? '<span class="dup-tag">duplikat</span>' : '';
 
-  // 1. Lider (kadet) w każdym patrolu
-  for (let i = 0; i < count; i += 1) {
-    const cadet = pool.find((m) => !usedIds.has(m.id) && hasRole(m, 'kadet'));
-    if (cadet) {
-      patrols[i].memberIds.push(cadet.id);
-      usedIds.add(cadet.id);
-    }
-  }
-
-  // 2. Ratownik/medyk jeśli patrol nie ma kadeta z ratownikiem/medykiem
-  for (let i = 0; i < count; i += 1) {
-    const current = patrols[i].memberIds.map((id) => pool.find((m) => m.id === id)).filter(Boolean);
-    const alreadyCovered = current.some((m) => hasRole(m, 'ratownik') || hasRole(m, 'medyk'));
-    if (!alreadyCovered) {
-      const medic = pool.find((m) => !usedIds.has(m.id) && (hasRole(m, 'ratownik') || hasRole(m, 'medyk')));
-      if (medic) {
-        patrols[i].memberIds.push(medic.id);
-        usedIds.add(medic.id);
-      }
-    }
-  }
-
-  // 3. Awaryjne dowództwo (ratownik/medyk), jeśli brakowało kadetów
-  for (let i = 0; i < count; i += 1) {
-    if (patrols[i].memberIds.length === 0) {
-      const backup = pool.find((m) => !usedIds.has(m.id) && (hasRole(m, 'ratownik') || hasRole(m, 'medyk')));
-      if (backup) {
-        patrols[i].memberIds.push(backup.id);
-        usedIds.add(backup.id);
-      }
-    }
-  }
-
-  // 4. Równomierne rozdysponowanie reszty
-  const remaining = pool.filter((m) => !usedIds.has(m.id));
-  for (const member of remaining) {
-    patrols.sort((a, b) => a.memberIds.length - b.memberIds.length || a.index - b.index);
-    patrols[0].memberIds.push(member.id);
-  }
-
-  patrols.sort((a, b) => a.index - b.index);
-  const memberMap = new Map(selectedMembers.map((m) => [m.id, m]));
-
-  for (const patrol of patrols) {
-    const leaderId = resolveLeaderId(patrol.memberIds, memberMap);
-    patrol.leaderId = leaderId;
-    if (leaderId) {
-      patrol.memberIds = [leaderId, ...patrol.memberIds.filter((id) => id !== leaderId)];
-    }
-  }
-
-  return patrols;
-}
-
-export function analyzePatrolDuplicates(patrols) {
-  const patrolMapByMember = new Map();
-  const duplicates = new Set();
-
-  for (const patrol of patrols) {
-    const seenInPatrol = new Set();
-    for (const id of patrol.memberIds || []) {
-      if (seenInPatrol.has(id)) duplicates.add(id);
-      seenInPatrol.add(id);
-
-      const list = patrolMapByMember.get(id) || [];
-      if (!list.includes(patrol.index)) list.push(patrol.index);
-      patrolMapByMember.set(id, list);
-    }
-  }
-
-  for (const [id, patrolIndices] of patrolMapByMember.entries()) {
-    if (patrolIndices.length > 1) duplicates.add(id);
-  }
-
-  return { duplicates, patrolMapByMember };
-}
+  return `${leaderPrefix}${escapeHtml(fullName)}<span class="muted">${escapeHtml(rolesText)}</span>
