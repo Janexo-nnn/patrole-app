@@ -19,39 +19,31 @@ function shuffleArray(items) {
   return arr;
 }
 
-function pickMemberByRolePriority(members, memberMap) {
+function pickMemberByRolePriority(memberIds, memberMap) {
   for (const role of LEADER_ROLE_PRIORITY) {
-    const matchId = members.find((id) => hasRole(memberMap.get(id), role));
+    const matchId = memberIds.find((id) => hasRole(memberMap.get(id), role));
     if (matchId) return matchId;
   }
   return null;
 }
 
-/**
- * Dobieranie lidera dla pojedynczego patrolu (zachowane dla kompatybilności z ui.js).
- * Jeśli podasz `usedLeaderIds`, najpierw szuka osoby jeszcze nieużytej jako lider.
- */
 export function resolveLeaderId(memberIds, memberMap, usedLeaderIds = new Set()) {
   const ids = Array.isArray(memberIds) ? memberIds : [];
   if (ids.length === 0) return null;
 
   const unusedIds = ids.filter((id) => !usedLeaderIds.has(id));
-
   if (unusedIds.length > 0) {
-    const byPriorityUnused = pickMemberByRolePriority(unusedIds, memberMap);
-    if (byPriorityUnused) return byPriorityUnused;
-    return unusedIds[0];
+    return pickMemberByRolePriority(unusedIds, memberMap) || unusedIds[0];
   }
 
-  const byPriorityAny = pickMemberByRolePriority(ids, memberMap);
-  if (byPriorityAny) return byPriorityAny;
-
-  return ids[0];
+  return pickMemberByRolePriority(ids, memberMap) || ids[0];
 }
 
 export function generatePatrols(selectedMembers, patrolCount) {
   const count = Math.max(1, Math.floor(Number(patrolCount) || 1));
-  const pool = shuffleArray(selectedMembers || []);
+  const pool = shuffleArray(
+    (Array.isArray(selectedMembers) ? selectedMembers : []).filter((m) => m && m.id)
+  );
 
   const patrols = Array.from({ length: count }, (_, idx) => ({
     index: idx + 1,
@@ -90,9 +82,7 @@ export function analyzePatrolDuplicates(patrols) {
   }
 
   const duplicates = new Set(
-    [...counts.entries()]
-      .filter(([, c]) => c > 1)
-      .map(([id]) => id)
+    [...counts.entries()].filter(([, c]) => c > 1).map(([id]) => id)
   );
 
   return { duplicates, patrolMapByMember };
