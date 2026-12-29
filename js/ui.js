@@ -210,7 +210,8 @@ function renderPatrolsBoard() {
   } else {
     banner.classList.add('hidden');
   }
-
+  const leaderId = patrol.leaderId || resolveLeaderId(patrol.memberIds, memberMap, usedLeaderIds);
+if (leaderId) usedLeaderIds.add(leaderId);
   board.innerHTML = state.activeEvent.patrols
     .map((patrol) => {
       const hasDupInPatrol = patrol.memberIds.some((id) => duplicates.has(id));
