@@ -4,10 +4,23 @@ function normalizeRole(role) {
   return String(role ?? '').trim().toLowerCase();
 }
 
+function getMemberRoles(member) {
+  if (Array.isArray(member?.roles)) return member.roles.map(normalizeRole);
+  if (typeof member?.role === 'string') return [normalizeRole(member.role)];
+  return [];
+}
+
 function hasRole(member, roleName) {
-  const roles = Array.isArray(member?.roles) ? member.roles : [];
   const target = normalizeRole(roleName);
-  return roles.some((r) => normalizeRole(r) === target);
+  return getMemberRoles(member).includes(target);
+}
+
+function getLeaderRank(member) {
+  const roles = getMemberRoles(member);
+  for (let i = 0; i < LEADER_ROLE_PRIORITY.length; i += 1) {
+    if (roles.includes(LEADER_ROLE_PRIORITY[i])) return i;
+  }
+  return LEADER_ROLE_PRIORITY.length;
 }
 
 function shuffleArray(items) {
@@ -32,18 +45,21 @@ export function resolveLeaderId(memberIds, memberMap, usedLeaderIds = new Set())
   if (ids.length === 0) return null;
 
   const unusedIds = ids.filter((id) => !usedLeaderIds.has(id));
-  if (unusedIds.length > 0) {
-    return pickMemberByRolePriority(unusedIds, memberMap) || unusedIds[0];
-  }
+  const poolIds = unusedIds.length > 0 ? unusedIds : ids;
 
-  return pickMemberByRolePriority(ids, memberMap) || ids[0];
+  const ranked = [...poolIds].sort((a, b) => {
+    const rankDiff = getLeaderRank(memberMap.get(a)) - getLeaderRank(memberMap.get(b));
+    return rankDiff !== 0 ? rankDiff : 0;
+  });
+
+  return pickMemberByRolePriority(ranked, memberMap) || ranked[0];
 }
 
 function selectLeaderPool(pool, count) {
   const selectedLeaders = [];
   const usedIds = new Set();
 
-  // 1. Maksymalna liczba liderów wg hierarchii: kadet -> medyk -> ratownik
+  // 1. Najpierw maks. dostępnych: kadet -> medyk -> ratownik
   for (const role of LEADER_ROLE_PRIORITY) {
     const candidates = shuffleArray(
       pool.filter((m) => !usedIds.has(m.id) && hasRole(m, role))
@@ -56,10 +72,10 @@ function selectLeaderPool(pool, count) {
     if (selectedLeaders.length >= count) break;
   }
 
-  // 2. Jeśli nadal brakuje liderów (np. osoby bez żadnej z tych ról), dobierz z reszty puli
+  // 2. Dopiero gdy brakuje kadetów/medyków/ratowników do liczby patroli
   if (selectedLeaders.length < count) {
-    const fallbackCandidates = shuffleArray(pool.filter((m) => !usedIds.has(m.id)));
-    for (const member of fallbackCandidates) {
+    const rest = shuffleArray(pool.filter((m) => !usedIds.has(m.id)));
+    for (const member of rest) {
       if (selectedLeaders.length >= count) break;
       selectedLeaders.push(member);
       usedIds.add(member.id);
@@ -85,13 +101,11 @@ export function generatePatrols(selectedMembers, patrolCount) {
   const leaders = selectLeaderPool(pool, count);
   const leaderIdsSet = new Set(leaders.map((m) => m.id));
 
-  // Przypisz liderów na górę każdego patrolu
   leaders.forEach((leader, idx) => {
     patrols[idx].leaderId = leader.id;
     patrols[idx].memberIds.push(leader.id);
   });
 
-  // Rozdziel pozostałe osoby równomiernie (zaczynając od patroli z najmniejszą liczbą osób)
   const remaining = pool.filter((m) => !leaderIdsSet.has(m.id));
   remaining.forEach((member, idx) => {
     const targetIdx = (leaders.length + idx) % count;
