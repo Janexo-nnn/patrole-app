@@ -13,7 +13,7 @@ import {
   saveTheme,
   sortMembersByLastName,
 } from './storage.js';
-import { analyzePatrolDuplicates, generatePatrols, resolveLeaderId } from './patrols.js';
+import { analyzePatrolDuplicates, generatePatrols, resolveLeaderId } from './patrols.js?v=20261230';
 
 const state = {
   theme: loadTheme(),
@@ -210,14 +210,27 @@ function renderPatrolsBoard() {
   } else {
     banner.classList.add('hidden');
   }
-  const leaderId = patrol.leaderId || resolveLeaderId(patrol.memberIds, memberMap, usedLeaderIds);
-if (leaderId) usedLeaderIds.add(leaderId);
-  board.innerHTML = state.activeEvent.patrols
-    .map((patrol) => {
-      const hasDupInPatrol = patrol.memberIds.some((id) => duplicates.has(id));
-      const leaderId = resolveLeaderId(patrol.memberIds, memberMap);
 
-      const rows = patrol.memberIds
+  const usedLeaderIds = new Set();
+
+  board.innerHTML = (state.activeEvent.patrols || [])
+    .map((patrol) => {
+      const memberIds = Array.isArray(patrol.memberIds) ? patrol.memberIds : [];
+      const hasDupInPatrol = memberIds.some((id) => duplicates.has(id));
+
+      const currentLeaderValid =
+        patrol.leaderId &&
+        memberIds.includes(patrol.leaderId) &&
+        !usedLeaderIds.has(patrol.leaderId);
+
+      const leaderId = currentLeaderValid
+        ? patrol.leaderId
+        : resolveLeaderId(memberIds, memberMap, usedLeaderIds);
+
+      patrol.leaderId = leaderId;
+      if (leaderId) usedLeaderIds.add(leaderId);
+
+      const rows = memberIds
         .map((id) => {
           const m = memberMap.get(id);
           if (!m) return '';
@@ -355,7 +368,6 @@ function renderSavedEvents() {
     })
     .join('');
 
-  // Dodatkowy podgląd w razie potrzeby przez memberMap
   void memberMap;
 }
 
@@ -546,6 +558,7 @@ function bindEvents() {
     const removeId = e.target.closest('[data-remove-from-patrol]')?.dataset.removeFromPatrol;
     if (removeId) {
       patrol.memberIds = patrol.memberIds.filter((id) => id !== removeId);
+      patrol.leaderId = null;
       patrol.approved = false;
       openEditPatrolModal(patrol.index);
       renderPatrolsBoard();
@@ -555,6 +568,7 @@ function bindEvents() {
     const addId = e.target.closest('[data-add-to-patrol]')?.dataset.addToPatrol;
     if (addId) {
       if (!patrol.memberIds.includes(addId)) patrol.memberIds.push(addId);
+      patrol.leaderId = null;
       patrol.approved = false;
       openEditPatrolModal(patrol.index);
       renderPatrolsBoard();
