@@ -134,7 +134,7 @@ export function parseImportedPayload(jsonText) {
 }
 
 export function setupPwaIcons() {
-  const iconUrl = './logo.png';
+  const iconUrl = './logo.PNG';
 
   const manifest = {
     name: 'Patrole i Zabezpieczenia',
