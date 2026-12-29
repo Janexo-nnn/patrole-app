@@ -67,7 +67,26 @@ body {
   text-align: left;
 }
 
-.brand-logo { display: inline-flex; border-radius: 14px; overflow: hidden; }
+.brand-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  flex-shrink: 0;
+}
+
+.brand-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
 .brand-text { display: flex; flex-direction: column; line-height: 1.15; }
 .brand-text small { color: var(--muted); font-size: 12px; }
 
