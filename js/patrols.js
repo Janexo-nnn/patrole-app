@@ -39,6 +39,36 @@ export function resolveLeaderId(memberIds, memberMap, usedLeaderIds = new Set())
   return pickMemberByRolePriority(ids, memberMap) || ids[0];
 }
 
+function selectLeaderPool(pool, count) {
+  const selectedLeaders = [];
+  const usedIds = new Set();
+
+  // 1. Maksymalna liczba liderów wg hierarchii: kadet -> medyk -> ratownik
+  for (const role of LEADER_ROLE_PRIORITY) {
+    const candidates = shuffleArray(
+      pool.filter((m) => !usedIds.has(m.id) && hasRole(m, role))
+    );
+    for (const member of candidates) {
+      if (selectedLeaders.length >= count) break;
+      selectedLeaders.push(member);
+      usedIds.add(member.id);
+    }
+    if (selectedLeaders.length >= count) break;
+  }
+
+  // 2. Jeśli nadal brakuje liderów (np. osoby bez żadnej z tych ról), dobierz z reszty puli
+  if (selectedLeaders.length < count) {
+    const fallbackCandidates = shuffleArray(pool.filter((m) => !usedIds.has(m.id)));
+    for (const member of fallbackCandidates) {
+      if (selectedLeaders.length >= count) break;
+      selectedLeaders.push(member);
+      usedIds.add(member.id);
+    }
+  }
+
+  return selectedLeaders;
+}
+
 export function generatePatrols(selectedMembers, patrolCount) {
   const count = Math.max(1, Math.floor(Number(patrolCount) || 1));
   const pool = shuffleArray(
@@ -52,18 +82,21 @@ export function generatePatrols(selectedMembers, patrolCount) {
     leaderId: null,
   }));
 
-  pool.forEach((member, idx) => {
-    patrols[idx % count].memberIds.push(member.id);
+  const leaders = selectLeaderPool(pool, count);
+  const leaderIdsSet = new Set(leaders.map((m) => m.id));
+
+  // Przypisz liderów na górę każdego patrolu
+  leaders.forEach((leader, idx) => {
+    patrols[idx].leaderId = leader.id;
+    patrols[idx].memberIds.push(leader.id);
   });
 
-  const memberMap = new Map(pool.map((m) => [m.id, m]));
-  const usedLeaderIds = new Set();
-
-  for (const patrol of patrols) {
-    const leaderId = resolveLeaderId(patrol.memberIds, memberMap, usedLeaderIds);
-    patrol.leaderId = leaderId;
-    if (leaderId) usedLeaderIds.add(leaderId);
-  }
+  // Rozdziel pozostałe osoby równomiernie (zaczynając od patroli z najmniejszą liczbą osób)
+  const remaining = pool.filter((m) => !leaderIdsSet.has(m.id));
+  remaining.forEach((member, idx) => {
+    const targetIdx = (leaders.length + idx) % count;
+    patrols[targetIdx].memberIds.push(member.id);
+  });
 
   return patrols;
 }
