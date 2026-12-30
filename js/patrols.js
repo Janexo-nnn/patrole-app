@@ -59,7 +59,6 @@ function selectLeaderPool(pool, count) {
   const selectedLeaders = [];
   const usedIds = new Set();
 
-  // 1. Najpierw maks. dostępnych: kadet -> medyk -> ratownik
   for (const role of LEADER_ROLE_PRIORITY) {
     const candidates = shuffleArray(
       pool.filter((m) => !usedIds.has(m.id) && hasRole(m, role))
@@ -72,7 +71,6 @@ function selectLeaderPool(pool, count) {
     if (selectedLeaders.length >= count) break;
   }
 
-  // 2. Dopiero gdy brakuje kadetów/medyków/ratowników do liczby patroli
   if (selectedLeaders.length < count) {
     const rest = shuffleArray(pool.filter((m) => !usedIds.has(m.id)));
     for (const member of rest) {
