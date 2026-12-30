@@ -61,6 +61,7 @@
           <div class="save-bar-actions">
             <button id="btn-save-db" type="button" class="btn btn-success">Zapisz zmiany w bazie</button>
             <button id="btn-reset-default" type="button" class="btn btn-ghost">Reset domyślny</button>
+            <button type="button" id="btn-delete-selected-members" class="btn btn-danger">Usuń zaznaczone</button>
           </div>
         </div>
 
@@ -238,5 +239,19 @@
       </div>
     </div>
   </div>
+
+    <!-- Modal potwierdzenia usunięcia zaznaczonych osób -->
+    <div id="modal-confirm-delete-selected" class="modal hidden">
+      <div class="modal-card">
+        <h3>Potwierdzenie</h3>
+        <p id="confirm-delete-selected-text">Czy na pewno chcesz usunąć wybrane osoby?</p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" data-close-modal="modal-confirm-delete-selected">Anuluj</button>
+          <button type="button" id="btn-confirm-delete-selected-yes" class="btn btn-danger">Usuń wybrane osoby</button>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>
 </body>
 </html>
