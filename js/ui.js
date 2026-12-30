@@ -629,6 +629,32 @@ function bindEvents() {
   document.querySelectorAll('[data-close-modal]').forEach((btn) => {
     btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
   });
+    document.getElementById('btn-delete-selected-members')?.addEventListener('click', () => {
+    const selectedCount = state.members.filter((m) => m.selected).length;
+    if (selectedCount === 0) {
+      showToast('Najpierw zaznacz osoby do usunięcia.');
+      return;
+    }
+
+    const textEl = document.getElementById('confirm-delete-selected-text');
+    if (textEl) {
+      textEl.textContent = `Czy na pewno chcesz usunąć wybrane osoby? (${selectedCount})`;
+    }
+    openModal('modal-confirm-delete-selected');
+  });
+
+  document.getElementById('btn-confirm-delete-selected-yes')?.addEventListener('click', () => {
+    const beforeCount = state.members.length;
+    state.members = state.members.filter((m) => !m.selected);
+    const removedCount = beforeCount - state.members.length;
+
+    closeModal('modal-confirm-delete-selected');
+    if (removedCount === 0) return;
+
+    setMembersDirty(true);
+    renderMembersView();
+    showToast(`Usunięto ${removedCount} osób (kliknij „Zapisz zmiany w bazie”, aby utrwalić).`);
+  });
 }
 
 export function initApp() {
